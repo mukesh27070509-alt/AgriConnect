@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriConnect - Login / Register</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo">
+            <a href="index.html">🌱 <span data-key="brand">AgriConnect</span></a>
+        </div>
+        <div class="center-nav">
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="Search...">
+            </div>
+            <nav class="nav-links">
+                <a href="index.html" class="nav-item" data-key="nav_home">Home</a>
+                <a href="product.html" class="nav-item" data-key="nav_offers">Offers</a>
+                <a href="cart.html" class="nav-item" data-key="nav_cart">Cart</a>
+                <a href="auth.html" class="nav-item active" id="nav-auth-link" data-key="nav_profile">Profile</a>
+            </nav>
+        </div>
+        <div class="nav-actions">
+            <button id="lang-toggle" class="btn-toggle">தமிழ்</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="page-card auth-wrapper">
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab-btn active" data-auth="login" data-key="tab_login">Login</button>
+                <button type="button" class="auth-tab-btn" data-auth="register" data-key="tab_register">Register</button>
+            </div>
+
+            <form id="login-form" class="auth-form active">
+                <h2 data-key="login_title">Welcome Back</h2>
+                <div class="form-group">
+                    <label for="login-email" data-key="label_email">Email or Phone</label>
+                    <input type="text" id="login-email" required placeholder="user@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="login-password" data-key="label_password">Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-primary full-width" data-key="btn_login">Login</button>
+            </form>
+
+            <form id="register-form" class="auth-form">
+                <h2 data-key="register_title">Create an Account</h2>
+                <div class="form-group">
+                    <label for="reg-name" data-key="label_name">Full Name</label>
+                    <input type="text" id="reg-name" required placeholder="Murugan K.">
+                </div>
+                <div class="form-group">
+                    <label for="reg-email" data-key="label_email">Email or Phone</label>
+                    <input type="text" id="reg-email" required placeholder="murugan@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="reg-role" data-key="label_role">Account Type</label>
+                    <select id="reg-role">
+                        <option value="Buyer" data-key="role_buyer">Buyer (Customer)</option>
+                        <option value="Seller" data-key="role_farmer">Seller / Farmer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password" data-key="label_password">Password</label>
+                    <input type="password" id="reg-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-primary full-width" data-key="btn_register">Register</button>
+            </form>
+
+            <p id="auth-message" class="auth-msg"></p>
+        </section>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/checkout.js"></script>
+    <script src="js/realtime.js"></script>
+</body>
+</html>
