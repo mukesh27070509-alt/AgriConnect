@@ -63,6 +63,7 @@
         </section>
 
         <!-- Seller Dashboard View -->
+        <!-- Seller Dashboard View -->
         <section id="seller-dashboard-section" class="page-card" style="display: none;">
             <div class="admin-header">
                 <div>
@@ -71,6 +72,7 @@
                 </div>
                 <button id="seller-logout-btn" class="btn-danger" style="margin-top:0;" data-key="btn_logout">Logout</button>
             </div>
+
             <div class="stats-grid">
                 <div class="stat-card">
                     <span class="stat-label" data-key="stat_listed_items">Active Listings</span>
@@ -81,50 +83,63 @@
                     <strong class="stat-value" id="seller-offer-listings">0</strong>
                 </div>
             </div>
-            <form id="add-product-form" class="admin-form">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="prod-name-en" data-key="label_prod_en">Product Name (English)</label>
-                        <input type="text" id="prod-name-en" required placeholder="e.g., Fresh Carrots (1 kg)">
+
+            <!-- Seller Tabs -->
+            <div class="seller-tabs">
+                <button type="button" class="seller-tab-btn active" data-seller-tab="add-item-tab" data-key="tab_add_item">+ Add New Item</button>
+                <button type="button" class="seller-tab-btn" data-seller-tab="manage-items-tab" data-key="tab_manage_items">Manage Listed Items</button>
+            </div>
+
+            <!-- Tab 1: Add New Item -->
+            <div id="add-item-tab" class="seller-tab-panel active">
+                <form id="add-product-form" class="admin-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="prod-name-en" data-key="label_prod_en">Product Name (English)</label>
+                            <input type="text" id="prod-name-en" required placeholder="e.g., Fresh Carrots (1 kg)">
+                        </div>
+                        <div class="form-group">
+                            <label for="prod-name-ta" data-key="label_prod_ta">Product Name (Tamil)</label>
+                            <input type="text" id="prod-name-ta" required placeholder="எ.கா., புதிய கேரட் (1 கிலோ)">
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label for="prod-name-ta" data-key="label_prod_ta">Product Name (Tamil)</label>
-                        <input type="text" id="prod-name-ta" required placeholder="எ.கா., புதிய கேரட் (1 கிலோ)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="prod-desc-en" data-key="label_desc_en">Description (English)</label>
+                            <input type="text" id="prod-desc-en" required placeholder="Harvested fresh from Ooty farms">
+                        </div>
+                        <div class="form-group">
+                            <label for="prod-desc-ta" data-key="label_desc_ta">Description (Tamil)</label>
+                            <input type="text" id="prod-desc-ta" required placeholder="ஊட்டி பண்ணைகளிலிருந்து நேரடியாக">
+                        </div>
                     </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="prod-desc-en" data-key="label_desc_en">Description (English)</label>
-                        <input type="text" id="prod-desc-en" required placeholder="Harvested fresh from Ooty farms">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="prod-price" data-key="label_price">Price (₹)</label>
+                            <input type="number" id="prod-price" required min="1" placeholder="60">
+                        </div>
+                        <div class="form-group">
+                            <label for="prod-orig-price" data-key="label_orig_price">Original Price (₹ - Optional)</label>
+                            <input type="number" id="prod-orig-price" min="1" placeholder="80">
+                        </div>
+                        <div class="form-group">
+                            <label for="prod-badge" data-key="label_badge">Offer Badge (Optional)</label>
+                            <input type="text" id="prod-badge" placeholder="25% OFF">
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label for="prod-desc-ta" data-key="label_desc_ta">Description (Tamil)</label>
-                        <input type="text" id="prod-desc-ta" required placeholder="ஊட்டி பண்ணைகளிலிருந்து நேரடியாக">
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="prod-is-offer" checked>
+                        <label for="prod-is-offer" data-key="label_is_offer">Also feature this item in the Offers page</label>
                     </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="prod-price" data-key="label_price">Price (₹)</label>
-                        <input type="number" id="prod-price" required min="1" placeholder="60">
-                    </div>
-                    <div class="form-group">
-                        <label for="prod-orig-price" data-key="label_orig_price">Original Price (₹ - Optional)</label>
-                        <input type="number" id="prod-orig-price" min="1" placeholder="80">
-                    </div>
-                    <div class="form-group">
-                        <label for="prod-badge" data-key="label_badge">Offer Badge (Optional)</label>
-                        <input type="text" id="prod-badge" placeholder="25% OFF">
-                    </div>
-                </div>
-                <div class="form-group checkbox-group">
-                    <input type="checkbox" id="prod-is-offer" checked>
-                    <label for="prod-is-offer" data-key="label_is_offer">Also feature this item in the Offers page</label>
-                </div>
-                <button type="submit" class="btn-primary" data-key="btn_add_item">+ Publish Item to Store</button>
-            </form>
-            <hr class="divider">
-            <h3 data-key="manage_items_heading">Manage Listed Items</h3>
-            <div id="admin-items-list" class="admin-items-list"></div>
+                    <button type="submit" class="btn-primary" data-key="btn_add_item">+ Publish Item to Store</button>
+                </form>
+            </div>
+
+            <!-- Tab 2: Manage Listed Items -->
+            <div id="manage-items-tab" class="seller-tab-panel">
+                <h3 data-key="manage_items_heading">Manage Listed Items</h3>
+                <div id="admin-items-list" class="admin-items-list"></div>
+            </div>
         </section>
     </main>
 
