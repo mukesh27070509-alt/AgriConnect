@@ -16,9 +16,19 @@ function updateCartNavCount() {
     cartLink.textContent = totalItems > 0 ? `${baseLabel} (${totalItems})` : baseLabel;
 }
 
-window.addToCart = function(productId) {
-    const product = getProducts().find(p => p.id === productId);
-    if (!product) return;
+window.addToCart = async function(productId) {
+    const user = getCurrentUser();
+    if (!user) {
+        alert(currentLang === 'ta'
+            ? "கூடையில் பொருட்களைச் சேர்க்க முதலில் உள்நுழையவும்."
+            : "Please log in first to add items to your cart.");
+        window.location.href = 'auth.html';
+        return;
+    }
+
+    const products = await getProductsFromDB();
+    const product = products.find(p => p.id === productId);
+    if (!product || product.stockStatus === 'out_of_stock') return;
 
     const cart = getCart();
     const existing = cart.find(item => item.id === productId);
@@ -42,25 +52,6 @@ window.addToCart = function(productId) {
     renderOfferProducts(q);
 };
 
-window.changeCartQty = function(id, delta) {
-    let cart = getCart();
-    const item = cart.find(c => c.id === id);
-    if (!item) return;
-
-    item.qty += delta;
-    if (item.qty <= 0) {
-        cart = cart.filter(c => c.id !== id);
-    }
-    saveCart(cart);
-    renderCartPage();
-};
-
-window.removeFromCart = function(id) {
-    const cart = getCart().filter(c => c.id !== id);
-    saveCart(cart);
-    renderCartPage();
-};
-
 function renderCartPage() {
     const cartContainer = document.getElementById('cart-items-container');
     const cartSummary = document.getElementById('cart-summary');
@@ -68,6 +59,16 @@ function renderCartPage() {
     const totalAmountEl = document.getElementById('cart-total-amount');
 
     if (!cartContainer) return;
+
+    // Require login to access cart.html
+    const user = getCurrentUser();
+    if (!user) {
+        alert(currentLang === 'ta'
+            ? "கூடையைப் பார்க்க முதலில் உள்நுழையவும்."
+            : "Please log in to view your cart.");
+        window.location.href = 'auth.html';
+        return;
+    }
 
     const cart = getCart();
     if (cart.length === 0) {

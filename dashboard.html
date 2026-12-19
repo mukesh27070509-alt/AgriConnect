@@ -58,17 +58,20 @@
                 </div>
             </div>
             <hr class="divider">
-            <h3 data-key="buyer_orders_heading">My Order History</h3>
+            <h3 data-key="buyer_orders_heading">My Order History & Tracking</h3>
             <div id="buyer-orders-list" class="admin-items-list"></div>
         </section>
 
-        <!-- Seller Dashboard View -->
         <!-- Seller Dashboard View -->
         <section id="seller-dashboard-section" class="page-card" style="display: none;">
             <div class="admin-header">
                 <div>
                     <h2 data-key="seller_heading">Seller Dashboard — Farm Inventory</h2>
-                    <p><span data-key="welcome_user">Welcome,</span> <strong id="seller-welcome-name"></strong>! <span data-key="seller_desc">List your harvest below to publish directly to Home and Offers.</span></p>
+                    <p>
+                        <span data-key="welcome_user">Welcome,</span>
+                        <strong id="seller-welcome-name"></strong>!
+                        <span id="seller-verification-badge" class="badge" style="background:#2e7d32; margin-left:8px;">Verified</span>
+                    </p>
                 </div>
                 <button id="seller-logout-btn" class="btn-danger" style="margin-top:0;" data-key="btn_logout">Logout</button>
             </div>
@@ -82,12 +85,17 @@
                     <span class="stat-label" data-key="stat_active_offers">Special Offers</span>
                     <strong class="stat-value" id="seller-offer-listings">0</strong>
                 </div>
+                <div class="stat-card">
+                    <span class="stat-label" data-key="stat_out_of_stock">Out of Stock</span>
+                    <strong class="stat-value" id="seller-oos-listings" style="color:#d32f2f;">0</strong>
+                </div>
             </div>
 
             <!-- Seller Tabs -->
             <div class="seller-tabs">
                 <button type="button" class="seller-tab-btn active" data-seller-tab="add-item-tab" data-key="tab_add_item">+ Add New Item</button>
                 <button type="button" class="seller-tab-btn" data-seller-tab="manage-items-tab" data-key="tab_manage_items">Manage Listed Items</button>
+                <button type="button" class="seller-tab-btn" data-seller-tab="seller-orders-tab" data-key="tab_manage_orders">Orders & Tracking</button>
             </div>
 
             <!-- Tab 1: Add New Item -->
@@ -135,10 +143,16 @@
                 </form>
             </div>
 
-            <!-- Tab 2: Manage Listed Items -->
+            <!-- Tab 2: Manage Listed Items (Stock + Offer + Delete) -->
             <div id="manage-items-tab" class="seller-tab-panel">
                 <h3 data-key="manage_items_heading">Manage Listed Items</h3>
                 <div id="admin-items-list" class="admin-items-list"></div>
+            </div>
+
+            <!-- Tab 3: Seller Order Tracking Management -->
+            <div id="seller-orders-tab" class="seller-tab-panel">
+                <h3 data-key="manage_orders_heading">Customer Orders & Tracking</h3>
+                <div id="seller-orders-list" class="admin-items-list"></div>
             </div>
         </section>
     </main>

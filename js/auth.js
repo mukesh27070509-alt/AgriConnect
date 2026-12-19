@@ -10,6 +10,34 @@ function getCurrentUser() {
     return JSON.parse(localStorage.getItem('agri_user'));
 }
 
+async function saveSellerVerification(sellerEmail, idType, idRef) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SELLER_DOCS, "readwrite");
+        const store = tx.objectStore(STORE_SELLER_DOCS);
+        const record = {
+            sellerEmail,
+            idType,
+            idReference: idRef ? "[ID Verified - Redacted]" : "[Pending]",
+            verifiedStatus: idRef ? "Submitted" : "Pending",
+            submittedAt: new Date().toISOString()
+        };
+        const req = store.put(record);
+        req.onsuccess = () => resolve(record);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function getSellerVerification(sellerEmail) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_SELLER_DOCS, "readonly");
+        const req = tx.objectStore(STORE_SELLER_DOCS).get(sellerEmail);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+    });
+}
+
 async function registerUserInDB(name, email, role, password) {
     const db = await openDB();
     const hashedPassword = await hashPassword(password);
@@ -56,6 +84,16 @@ async function loginUserFromDB(email, password) {
     });
 }
 
+const regRoleSelect = document.getElementById('reg-role');
+const sellerIdGroup = document.getElementById('seller-id-proof-group');
+
+if (regRoleSelect && sellerIdGroup) {
+    regRoleSelect.addEventListener('change', () => {
+        const isSeller = regRoleSelect.value === 'Seller' || regRoleSelect.value === 'Farmer';
+        sellerIdGroup.style.display = isSeller ? 'block' : 'none';
+    });
+}
+
 const authTabBtns = document.querySelectorAll('.auth-tab-btn');
 const authForms = document.querySelectorAll('.auth-form');
 const loginForm = document.getElementById('login-form');
@@ -89,6 +127,11 @@ if (registerForm) {
 
         try {
             const user = await registerUserInDB(name, email, role, password);
+            if (role === 'Seller' || role === 'Farmer') {
+                const idType = document.getElementById('reg-id-type').value;
+                const idRef = document.getElementById('reg-id-ref').value.trim();
+                await saveSellerVerification(email, idType, idRef);
+            }
             localStorage.setItem('agri_user', JSON.stringify(user));
             showAuthMsg("Registration successful! Redirecting...", "success");
             setTimeout(() => window.location.href = 'dashboard.html', 600);

@@ -8,17 +8,18 @@ const translations = {
         nav_dashboard: "Dashboard",
         search_placeholder: "Search...",
         home_heading: "Fresh Farm Produce",
-        home_desc: "Click any item below to select and add it to your cart.",
+        home_desc: "Click any in-stock item below to select and add it to your cart.",
         offers_heading: "Great Farm Offers & Deals",
         offers_desc: "Select seasonal deals directly from local growers to add them to your cart!",
         btn_add_cart: "+ Select & Add to Cart",
         btn_in_cart: "✓ In Cart",
+        btn_out_of_stock: "Out of Stock",
         cart_heading: "Your Shopping Cart",
         cart_desc: "Your cart is currently empty.",
         cart_total_label: "Total Amount:",
         btn_clear_cart: "Clear Cart",
         btn_checkout: "Place Order",
-        order_success: "Order placed successfully! View it in your Dashboard.",
+        order_success: "Order placed successfully! Track it in your Dashboard.",
         continue_shopping: "Browse Produce",
         btn_view_cart: "Go to Cart",
         tab_login: "Login",
@@ -36,16 +37,19 @@ const translations = {
         btn_logout: "Logout",
         welcome_user: "Welcome,",
         buyer_heading: "Buyer Dashboard",
-        buyer_desc: "Track your active cart, spending summary, and past farm orders.",
+        buyer_desc: "Track your active cart, spending summary, and order tracking status.",
         stat_cart_items: "Items in Cart",
         stat_cart_total: "Cart Value",
         stat_total_orders: "Orders Placed",
-        buyer_orders_heading: "My Order History",
+        buyer_orders_heading: "My Order History & Tracking",
         no_orders_yet: "You haven't placed any orders yet.",
         seller_heading: "Seller Dashboard — Farm Inventory",
-        seller_desc: "List your harvest below to publish directly to Home and Offers.",
         stat_listed_items: "Active Listings",
         stat_active_offers: "Special Offers",
+        stat_out_of_stock: "Out of Stock",
+        tab_add_item: "+ Add New Item",
+        tab_manage_items: "Manage Listed Items",
+        tab_manage_orders: "Orders & Tracking",
         label_prod_en: "Product Name (English)",
         label_prod_ta: "Product Name (Tamil)",
         label_desc_en: "Description (English)",
@@ -56,7 +60,10 @@ const translations = {
         label_is_offer: "Also feature this item in the Offers page",
         btn_add_item: "+ Publish Item to Store",
         manage_items_heading: "Manage Listed Items",
+        manage_orders_heading: "Customer Orders & Tracking",
         btn_delete: "Delete",
+        btn_mark_offer: "Add to Offers",
+        btn_remove_offer: "Remove Offer",
         tag_offer: "Offer"
     },
     ta: {
@@ -68,11 +75,12 @@ const translations = {
         nav_dashboard: "டாஷ்போர்டு",
         search_placeholder: "தேடுக...",
         home_heading: "புதிய விளைபொருட்கள்",
-        home_desc: "கூடையில் சேர்க்க கீழே உள்ள பொருட்களைத் தேர்ந்தெடுக்கவும்.",
+        home_desc: "கூடையில் சேர்க்க கையிருப்பில் உள்ள பொருட்களைத் தேர்ந்தெடுக்கவும்.",
         offers_heading: "சிறப்பு சலுகைகள் & தள்ளுபடிகள்",
         offers_desc: "உள்ளூர் விவசாயிகளின் நேரடி தள்ளுபடிகளைத் தேர்ந்தெடுத்து கூடையில் சேர்க்கவும்!",
         btn_add_cart: "+ தேர்ந்தெடு & கூடையில் சேர்",
         btn_in_cart: "✓ கூடையில் உள்ளது",
+        btn_out_of_stock: "கையிருப்பு இல்லை",
         cart_heading: "உங்கள் கூடை",
         cart_desc: "உங்கள் கூடை தற்போது காலியாக உள்ளது.",
         cart_total_label: "மொத்த தொகை:",
@@ -96,16 +104,19 @@ const translations = {
         btn_logout: "வெளியேறு",
         welcome_user: "நல்வரவு,",
         buyer_heading: "வாங்குபவர் டாஷ்போர்டு",
-        buyer_desc: "உங்கள் கூடை விவரங்கள் மற்றும் முந்தைய ஆர்டர்களை இங்கே பார்க்கலாம்.",
+        buyer_desc: "உங்கள் கூடை விவரங்கள் மற்றும் ஆர்டர் ட்ராக்கிங் நிலையைப் பார்க்கலாம்.",
         stat_cart_items: "கூடையில் உள்ளவை",
         stat_cart_total: "கூடை மதிப்பு",
         stat_total_orders: "மொத்த ஆர்டர்கள்",
-        buyer_orders_heading: "எனது ஆர்டர் வரலாறு",
+        buyer_orders_heading: "எனது ஆர்டர் வரலாறு & ட்ராக்கிங்",
         no_orders_yet: "நீங்கள் இன்னும் எந்த ஆர்டரும் செய்யவில்லை.",
         seller_heading: "விற்பனையாளர் டாஷ்போர்டு — பொருட்கள் மேலாண்மை",
-        seller_desc: "கீழே பொருட்களைச் சேர்த்தால் அவை உடனடியாக முகப்பு மற்றும் சலுகைகள் பக்கங்களில் தோன்றும்.",
         stat_listed_items: "மொத்த பொருட்கள்",
         stat_active_offers: "சிறப்பு சலுகைகள்",
+        stat_out_of_stock: "கையிருப்பு இல்லை",
+        tab_add_item: "+ புதிய பொருளைச் சேர்",
+        tab_manage_items: "பொருட்களை நிர்வகி",
+        tab_manage_orders: "ஆர்டர்கள் & ட்ராக்கிங்",
         label_prod_en: "பொருளின் பெயர் (ஆங்கிலம்)",
         label_prod_ta: "பொருளின் பெயர் (தமிழ்)",
         label_desc_en: "விளக்கம் (ஆங்கிலம்)",
@@ -116,7 +127,10 @@ const translations = {
         label_is_offer: "இந்த பொருளை சலுகைகள் பக்கத்திலும் காட்டு",
         btn_add_item: "+ பொருளைச் சேர்",
         manage_items_heading: "பட்டியலிடப்பட்ட பொருட்களை நிர்வகி",
+        manage_orders_heading: "வாடிக்கையாளர் ஆர்டர்கள் & ட்ராக்கிங்",
         btn_delete: "நீக்கு",
+        btn_mark_offer: "சலுகையில் சேர்",
+        btn_remove_offer: "சலுகையை நீக்கு",
         tag_offer: "சலுகை"
     }
 };
@@ -131,7 +145,10 @@ const defaultProducts = [
         price: 150,
         origPrice: 200,
         badge: "25% OFF",
-        isOffer: true
+        isOffer: true,
+        sellerEmail: "farm@agriconnect.local",
+        sellerName: "Green Valley Farm",
+        stockStatus: "in_stock"
     },
     {
         id: 2,
@@ -142,7 +159,10 @@ const defaultProducts = [
         price: 120,
         origPrice: null,
         badge: "BUY 2 GET 1",
-        isOffer: true
+        isOffer: true,
+        sellerEmail: "hills@agriconnect.local",
+        sellerName: "Kodaikanal Growers",
+        stockStatus: "in_stock"
     },
     {
         id: 3,
@@ -153,25 +173,55 @@ const defaultProducts = [
         price: 230,
         origPrice: 280,
         badge: "FLAT ₹50 OFF",
-        isOffer: true
+        isOffer: true,
+        sellerEmail: "coop@agriconnect.local",
+        sellerName: "Kaveri Cooperative",
+        stockStatus: "in_stock"
     }
 ];
 
 let currentLang = localStorage.getItem('agri_lang') || 'en';
 
 const DB_NAME = "AgriConnectDB";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+
 const STORE_USERS = "users";
+const STORE_PRODUCTS = "products";
+const STORE_ORDERS = "orders";
+const STORE_SELLER_DOCS = "seller_verifications";
 
 function openDB() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
+
         request.onupgradeneeded = (event) => {
             const db = event.target.result;
+
+            // 1. Account Details Store
             if (!db.objectStoreNames.contains(STORE_USERS)) {
                 db.createObjectStore(STORE_USERS, { keyPath: "email" });
             }
+
+            // 2. Products & Stock Status Store
+            if (!db.objectStoreNames.contains(STORE_PRODUCTS)) {
+                const productStore = db.createObjectStore(STORE_PRODUCTS, { keyPath: "id" });
+                productStore.createIndex("sellerEmail", "sellerEmail", { unique: false });
+                productStore.createIndex("stockStatus", "stockStatus", { unique: false });
+            }
+
+            // 3. Orders & Tracking Store
+            if (!db.objectStoreNames.contains(STORE_ORDERS)) {
+                const orderStore = db.createObjectStore(STORE_ORDERS, { keyPath: "orderId" });
+                orderStore.createIndex("buyerEmail", "buyerEmail", { unique: false });
+                orderStore.createIndex("trackingStatus", "trackingStatus", { unique: false });
+            }
+
+            // 4. Seller ID Proof Verification Store
+            if (!db.objectStoreNames.contains(STORE_SELLER_DOCS)) {
+                db.createObjectStore(STORE_SELLER_DOCS, { keyPath: "sellerEmail" });
+            }
         };
+
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
     });

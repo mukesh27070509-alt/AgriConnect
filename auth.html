@@ -66,6 +66,24 @@
                         <option value="Seller" data-key="role_farmer">Seller / Farmer</option>
                     </select>
                 </div>
+
+                <!-- Seller ID Proof Verification (Shown only for Sellers) -->
+                <div id="seller-id-proof-group" style="display: none;">
+                    <div class="form-group">
+                        <label for="reg-id-type">ID Proof Type (For Sellers)</label>
+                        <select id="reg-id-type">
+                            <option value="Aadhaar">Aadhaar Card</option>
+                            <option value="PAN">PAN Card</option>
+                            <option value="VoterID">Voter ID</option>
+                            <option value="FarmerID">Farmer ID (உழவர் அட்டை)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-id-ref">ID Reference (Stored securely as redacted placeholder)</label>
+                        <input type="text" id="reg-id-ref" placeholder="e.g., [ID Redacted] or Document Ref">
+                    </div>
+                </div>
+
                 <div class="form-group">
                     <label for="reg-password" data-key="label_password">Password</label>
                     <input type="password" id="reg-password" required placeholder="••••••••">
