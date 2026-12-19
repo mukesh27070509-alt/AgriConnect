@@ -1,52 +1,31 @@
-async function seedDefaultProductsIfEmpty() {
-    const db = await openDB();
-    return new Promise((resolve) => {
-        const tx = db.transaction(STORE_PRODUCTS, "readwrite");
-        const store = tx.objectStore(STORE_PRODUCTS);
-        const countReq = store.count();
-
-        countReq.onsuccess = () => {
-            if (countReq.result === 0) {
-                defaultProducts.forEach(p => store.put(p));
-            }
-            resolve();
-        };
-        countReq.onerror = () => resolve();
-    });
-}
-
 async function getProductsFromDB() {
-    await seedDefaultProductsIfEmpty();
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_PRODUCTS, "readonly");
-        const req = tx.objectStore(STORE_PRODUCTS).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error);
-    });
+    const { data, error } = await supabaseClient
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error('Error fetching products:', error.message);
+        return [];
+    }
+
+    return data.map(p => ({
+        id: p.id,
+        nameEn: p.name_en,
+        nameTa: p.name_ta,
+        descEn: p.desc_en,
+        descTa: p.desc_ta,
+        price: Number(p.price),
+        origPrice: p.orig_price ? Number(p.orig_price) : null,
+        badge: p.badge,
+        isOffer: p.is_offer,
+        sellerEmail: p.seller_email,
+        sellerName: p.seller_name,
+        stockStatus: p.stock_status
+    }));
 }
 
-async function saveProductToDB(product) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_PRODUCTS, "readwrite");
-        const req = tx.objectStore(STORE_PRODUCTS).put(product);
-        req.onsuccess = () => resolve(product);
-        req.onerror = () => reject(req.error);
-    });
-}
-
-async function deleteProductFromDB(id) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_PRODUCTS, "readwrite");
-        const req = tx.objectStore(STORE_PRODUCTS).delete(id);
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-    });
-}
-
-function createProductCardHTML(item) {
+function createProductCardHTML(item, cartItems = []) {
     const title = currentLang === 'ta' ? item.nameTa : item.nameEn;
     const desc = currentLang === 'ta' ? item.descTa : item.descEn;
     const badgeHTML = item.badge ? `<span class="badge">${item.badge}</span>` : '';
@@ -56,7 +35,7 @@ function createProductCardHTML(item) {
         ? `<span class="badge badge-oos">${translations[currentLang].btn_out_of_stock}</span>`
         : '';
 
-    const cartItem = getCart().find(c => c.id === item.id);
+    const cartItem = cartItems.find(c => c.id === item.id);
     const isSelected = Boolean(cartItem);
     const cardClass = isOOS
         ? 'offer-card out-of-stock-card'
@@ -94,11 +73,12 @@ async function renderHomeProducts(filterText = '') {
     if (!homeGrid) return;
 
     const allProducts = await getProductsFromDB();
+    const cartItems = await getCart();
     const products = allProducts.filter(item =>
         item.nameEn.toLowerCase().includes(filterText.toLowerCase()) ||
         item.nameTa.includes(filterText)
     );
-    homeGrid.innerHTML = products.map(createProductCardHTML).join('');
+    homeGrid.innerHTML = products.map(p => createProductCardHTML(p, cartItems)).join('');
 }
 
 async function renderOfferProducts(filterText = '') {
@@ -106,37 +86,34 @@ async function renderOfferProducts(filterText = '') {
     if (!offersGrid) return;
 
     const allProducts = await getProductsFromDB();
+    const cartItems = await getCart();
     const offerItems = allProducts.filter(item =>
         item.isOffer &&
         (item.nameEn.toLowerCase().includes(filterText.toLowerCase()) ||
          item.nameTa.includes(filterText))
     );
-    offersGrid.innerHTML = offerItems.map(createProductCardHTML).join('');
+    offersGrid.innerHTML = offerItems.map(p => createProductCardHTML(p, cartItems)).join('');
 }
 
-window.toggleProductOffer = async function(id) {
-    const products = await getProductsFromDB();
-    const item = products.find(p => p.id === id);
-    if (!item) return;
-
-    item.isOffer = !item.isOffer;
-    await saveProductToDB(item);
+window.toggleProductOffer = async function(id, currentVal) {
+    await supabaseClient
+        .from('products')
+        .update({ is_offer: !currentVal })
+        .eq('id', id);
     if (typeof renderSellerDashboard === 'function') renderSellerDashboard();
 };
 
-window.toggleStockStatus = async function(id) {
-    const products = await getProductsFromDB();
-    const item = products.find(p => p.id === id);
-    if (!item) return;
-
-    item.stockStatus = item.stockStatus === "out_of_stock" ? "in_stock" : "out_of_stock";
-    await saveProductToDB(item);
+window.toggleStockStatus = async function(id, currentStatus) {
+    const nextStatus = currentStatus === 'out_of_stock' ? 'in_stock' : 'out_of_stock';
+    await supabaseClient
+        .from('products')
+        .update({ stock_status: nextStatus })
+        .eq('id', id);
     if (typeof renderSellerDashboard === 'function') renderSellerDashboard();
 };
 
 window.deleteProduct = async function(id) {
-    await deleteProductFromDB(id);
-    if (typeof removeFromCart === 'function') removeFromCart(id);
+    await supabaseClient.from('products').delete().eq('id', id);
     if (typeof renderSellerDashboard === 'function') renderSellerDashboard();
 };
 
@@ -147,22 +124,25 @@ if (addProductForm) {
         const user = getCurrentUser();
         const origPriceVal = document.getElementById('prod-orig-price').value;
 
-        const newItem = {
-            id: Date.now(),
-            nameEn: document.getElementById('prod-name-en').value.trim(),
-            nameTa: document.getElementById('prod-name-ta').value.trim(),
-            descEn: document.getElementById('prod-desc-en').value.trim(),
-            descTa: document.getElementById('prod-desc-ta').value.trim(),
+        const { error } = await supabaseClient.from('products').insert({
+            name_en: document.getElementById('prod-name-en').value.trim(),
+            name_ta: document.getElementById('prod-name-ta').value.trim(),
+            desc_en: document.getElementById('prod-desc-en').value.trim(),
+            desc_ta: document.getElementById('prod-desc-ta').value.trim(),
             price: Number(document.getElementById('prod-price').value),
-            origPrice: origPriceVal ? Number(origPriceVal) : null,
-            badge: document.getElementById('prod-badge').value.trim(),
-            isOffer: document.getElementById('prod-is-offer').checked,
-            sellerEmail: user ? user.email : "seller@agriconnect.local",
-            sellerName: user ? user.name : "Local Farmer",
-            stockStatus: "in_stock"
-        };
+            orig_price: origPriceVal ? Number(origPriceVal) : null,
+            badge: document.getElementById('prod-badge').value.trim() || null,
+            is_offer: document.getElementById('prod-is-offer').checked,
+            seller_email: user ? user.email : "seller@agriconnect.local",
+            seller_name: user ? user.name : "Local Farmer",
+            stock_status: "in_stock"
+        });
 
-        await saveProductToDB(newItem);
+        if (error) {
+            alert("Error adding product: " + error.message);
+            return;
+        }
+
         addProductForm.reset();
         document.getElementById('prod-is-offer').checked = true;
         if (typeof renderSellerDashboard === 'function') renderSellerDashboard();

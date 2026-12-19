@@ -1,17 +1,29 @@
-function getCart() {
-    return JSON.parse(localStorage.getItem('agri_cart')) || [];
+async function getCart() {
+    const user = getCurrentUser();
+    if (!user) return [];
+
+    const { data, error } = await supabaseClient
+        .from('cart_items')
+        .select('qty, product_id, products (id, name_en, name_ta, price)')
+        .eq('user_email', user.email);
+
+    if (error || !data) return [];
+
+    return data.map(row => ({
+        id: row.products.id,
+        nameEn: row.products.name_en,
+        nameTa: row.products.name_ta,
+        price: Number(row.products.price),
+        qty: row.qty
+    }));
 }
 
-function saveCart(cart) {
-    localStorage.setItem('agri_cart', JSON.stringify(cart));
-    updateCartNavCount();
-}
-
-function updateCartNavCount() {
+async function updateCartNavCount() {
     const cartLink = document.querySelector('[data-key="nav_cart"]');
     if (!cartLink) return;
 
-    const totalItems = getCart().reduce((sum, item) => sum + item.qty, 0);
+    const cart = await getCart();
+    const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
     const baseLabel = translations[currentLang].nav_cart;
     cartLink.textContent = totalItems > 0 ? `${baseLabel} (${totalItems})` : baseLabel;
 }
@@ -26,33 +38,70 @@ window.addToCart = async function(productId) {
         return;
     }
 
-    const products = await getProductsFromDB();
-    const product = products.find(p => p.id === productId);
-    if (!product || product.stockStatus === 'out_of_stock') return;
-
-    const cart = getCart();
-    const existing = cart.find(item => item.id === productId);
+    const { data: existing } = await supabaseClient
+        .from('cart_items')
+        .select('id, qty')
+        .eq('user_email', user.email)
+        .eq('product_id', productId)
+        .maybeSingle();
 
     if (existing) {
-        existing.qty += 1;
+        await supabaseClient
+            .from('cart_items')
+            .update({ qty: existing.qty + 1 })
+            .eq('id', existing.id);
     } else {
-        cart.push({
-            id: product.id,
-            nameEn: product.nameEn,
-            nameTa: product.nameTa,
-            price: product.price,
-            qty: 1
-        });
+        await supabaseClient
+            .from('cart_items')
+            .insert({ user_email: user.email, product_id: productId, qty: 1 });
     }
 
-    saveCart(cart);
+    await updateCartNavCount();
     const searchInput = document.getElementById('search-input');
     const q = searchInput ? searchInput.value.trim() : '';
     renderHomeProducts(q);
     renderOfferProducts(q);
 };
 
-function renderCartPage() {
+window.changeCartQty = async function(productId, delta) {
+    const user = getCurrentUser();
+    if (!user) return;
+
+    const { data: existing } = await supabaseClient
+        .from('cart_items')
+        .select('id, qty')
+        .eq('user_email', user.email)
+        .eq('product_id', productId)
+        .maybeSingle();
+
+    if (!existing) return;
+
+    const newQty = existing.qty + delta;
+    if (newQty <= 0) {
+        await supabaseClient.from('cart_items').delete().eq('id', existing.id);
+    } else {
+        await supabaseClient.from('cart_items').update({ qty: newQty }).eq('id', existing.id);
+    }
+
+    await updateCartNavCount();
+    renderCartPage();
+};
+
+window.removeFromCart = async function(productId) {
+    const user = getCurrentUser();
+    if (!user) return;
+
+    await supabaseClient
+        .from('cart_items')
+        .delete()
+        .eq('user_email', user.email)
+        .eq('product_id', productId);
+
+    await updateCartNavCount();
+    renderCartPage();
+};
+
+async function renderCartPage() {
     const cartContainer = document.getElementById('cart-items-container');
     const cartSummary = document.getElementById('cart-summary');
     const emptyCartBox = document.getElementById('empty-cart-box');
@@ -60,7 +109,6 @@ function renderCartPage() {
 
     if (!cartContainer) return;
 
-    // Require login to access cart.html
     const user = getCurrentUser();
     if (!user) {
         alert(currentLang === 'ta'
@@ -70,7 +118,7 @@ function renderCartPage() {
         return;
     }
 
-    const cart = getCart();
+    const cart = await getCart();
     if (cart.length === 0) {
         cartContainer.innerHTML = '';
         cartSummary.style.display = 'none';

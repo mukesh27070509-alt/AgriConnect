@@ -1,31 +1,26 @@
-async function saveOrderToDB(order) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_ORDERS, "readwrite");
-        const req = tx.objectStore(STORE_ORDERS).put(order);
-        req.onsuccess = () => resolve(order);
-        req.onerror = () => reject(req.error);
-    });
-}
-
 async function getAllOrdersFromDB() {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_ORDERS, "readonly");
-        const req = tx.objectStore(STORE_ORDERS).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error);
-    });
+    const { data, error } = await supabaseClient
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) return [];
+
+    return data.map(o => ({
+        orderId: o.order_id,
+        buyerEmail: o.buyer_email,
+        items: o.items,
+        total: Number(o.total_amount),
+        trackingStatus: o.tracking_status,
+        date: new Date(o.created_at).toLocaleDateString()
+    }));
 }
 
 window.updateOrderTracking = async function(orderId, newStatus) {
-    const orders = await getAllOrdersFromDB();
-    const order = orders.find(o => o.orderId === orderId);
-    if (!order) return;
-
-    order.trackingStatus = newStatus;
-    order.updatedAt = new Date().toISOString();
-    await saveOrderToDB(order);
+    await supabaseClient
+        .from('orders')
+        .update({ tracking_status: newStatus, updated_at: new Date().toISOString() })
+        .eq('order_id', orderId);
     if (typeof renderSellerDashboard === 'function') renderSellerDashboard();
 };
 
@@ -33,31 +28,44 @@ const clearCartBtn = document.getElementById('clear-cart-btn');
 const checkoutBtn = document.getElementById('checkout-btn');
 
 if (clearCartBtn) {
-    clearCartBtn.addEventListener('click', () => {
-        saveCart([]);
+    clearCartBtn.addEventListener('click', async () => {
+        const user = getCurrentUser();
+        if (!user) return;
+        await supabaseClient.from('cart_items').delete().eq('user_email', user.email);
+        await updateCartNavCount();
         renderCartPage();
     });
 }
 
 if (checkoutBtn) {
     checkoutBtn.addEventListener('click', async () => {
-        const cart = getCart();
+        const user = getCurrentUser();
+        if (!user) {
+            window.location.href = 'auth.html';
+            return;
+        }
+
+        const cart = await getCart();
         if (cart.length === 0) return;
 
-        const user = getCurrentUser();
         const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-        const order = {
-            orderId: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-            buyerEmail: user ? user.email : "guest@agriconnect.local",
-            date: new Date().toLocaleDateString(),
-            items: cart,
-            total: total,
-            trackingStatus: "Ordered",
-            updatedAt: new Date().toISOString()
-        };
+        const orderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
 
-        await saveOrderToDB(order);
-        saveCart([]);
+        const { error } = await supabaseClient.from('orders').insert({
+            order_id: orderId,
+            buyer_email: user.email,
+            items: cart,
+            total_amount: total,
+            tracking_status: 'Ordered'
+        });
+
+        if (error) {
+            alert("Order failed: " + error.message);
+            return;
+        }
+
+        await supabaseClient.from('cart_items').delete().eq('user_email', user.email);
+        await updateCartNavCount();
         alert(translations[currentLang].order_success);
         renderCartPage();
     });

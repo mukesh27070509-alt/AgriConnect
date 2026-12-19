@@ -43,7 +43,7 @@ async function renderBuyerDashboard() {
     const user = getCurrentUser();
     document.getElementById('buyer-welcome-name').textContent = user.name;
 
-    const cart = getCart();
+    const cart = await getCart();
     const allOrders = await getAllOrdersFromDB();
     const myOrders = allOrders.filter(o => o.buyerEmail === user.email);
 
@@ -83,7 +83,7 @@ async function renderSellerDashboard() {
     const vBadge = document.getElementById('seller-verification-badge');
     if (vBadge) {
         vBadge.textContent = verification
-            ? `ID: ${verification.idType} (${verification.verifiedStatus})`
+            ? `ID: ${verification.id_type} (${verification.verified_status})`
             : "ID: Pending";
     }
 
@@ -111,10 +111,10 @@ async function renderSellerDashboard() {
                     <div style="font-size:0.8rem; color:#666;">Seller: ${item.sellerName || item.sellerEmail}</div>
                 </div>
                 <div class="admin-item-actions">
-                    <button type="button" class="${stockBtnClass}" onclick="toggleStockStatus(${item.id})">
+                    <button type="button" class="${stockBtnClass}" onclick="toggleStockStatus(${item.id}, '${item.stockStatus}')">
                         ${stockBtnText}
                     </button>
-                    <button type="button" class="${toggleClass}" onclick="toggleProductOffer(${item.id})">
+                    <button type="button" class="${toggleClass}" onclick="toggleProductOffer(${item.id}, ${item.isOffer})">
                         ${toggleText}
                     </button>
                     <button type="button" class="btn-delete-small" onclick="deleteProduct(${item.id})">
@@ -170,7 +170,8 @@ function updateDashboardUI() {
 function bindLogout(btnId) {
     const btn = document.getElementById(btnId);
     if (btn) {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
+            await supabaseClient.auth.signOut();
             localStorage.removeItem('agri_user');
             window.location.href = 'auth.html';
         });
@@ -179,6 +180,18 @@ function bindLogout(btnId) {
 
 bindLogout('buyer-logout-btn');
 bindLogout('seller-logout-btn');
+
+document.querySelectorAll('a[href="cart.html"]').forEach(link => {
+    link.addEventListener('click', (e) => {
+        if (!getCurrentUser()) {
+            e.preventDefault();
+            alert(currentLang === 'ta'
+                ? "கூடையைப் பார்க்க முதலில் உள்நுழையவும்."
+                : "Please log in to access your cart.");
+            window.location.href = 'auth.html';
+        }
+    });
+});
 
 const langToggleBtn = document.getElementById('lang-toggle');
 const searchInput = document.getElementById('search-input');
@@ -218,15 +231,3 @@ if (langToggleBtn) {
 }
 
 applyLanguage(currentLang);
-
-document.querySelectorAll('a[href="cart.html"]').forEach(link => {
-    link.addEventListener('click', (e) => {
-        if (!getCurrentUser()) {
-            e.preventDefault();
-            alert(currentLang === 'ta'
-                ? "கூடையைப் பார்க்க முதலில் உள்நுழையவும்."
-                : "Please log in to access your cart.");
-            window.location.href = 'auth.html';
-        }
-    });
-});

@@ -1,87 +1,27 @@
-async function hashPassword(password) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(password);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
 function getCurrentUser() {
     return JSON.parse(localStorage.getItem('agri_user'));
 }
 
 async function saveSellerVerification(sellerEmail, idType, idRef) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_SELLER_DOCS, "readwrite");
-        const store = tx.objectStore(STORE_SELLER_DOCS);
-        const record = {
-            sellerEmail,
-            idType,
-            idReference: idRef ? "[ID Verified - Redacted]" : "[Pending]",
-            verifiedStatus: idRef ? "Submitted" : "Pending",
-            submittedAt: new Date().toISOString()
-        };
-        const req = store.put(record);
-        req.onsuccess = () => resolve(record);
-        req.onerror = () => reject(req.error);
-    });
+    const { error } = await supabaseClient
+        .from('seller_verifications')
+        .upsert({
+            seller_email: sellerEmail,
+            id_type: idType,
+            id_reference: idRef ? "[ID Verified - Redacted]" : "[Pending]",
+            verified_status: idRef ? "Submitted" : "Pending"
+        });
+    if (error) throw error;
 }
 
 async function getSellerVerification(sellerEmail) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_SELLER_DOCS, "readonly");
-        const req = tx.objectStore(STORE_SELLER_DOCS).get(sellerEmail);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-    });
-}
-
-async function registerUserInDB(name, email, role, password) {
-    const db = await openDB();
-    const hashedPassword = await hashPassword(password);
-
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_USERS, "readwrite");
-        const store = tx.objectStore(STORE_USERS);
-        const checkReq = store.get(email);
-
-        checkReq.onsuccess = () => {
-            if (checkReq.result) {
-                reject(new Error("Account already exists with this email/phone. Please log in."));
-                return;
-            }
-            const userRecord = { name, email, role, passwordHash: hashedPassword };
-            const addReq = store.add(userRecord);
-            addReq.onsuccess = () => resolve({ name, email, role });
-            addReq.onerror = () => reject(addReq.error);
-        };
-        checkReq.onerror = () => reject(checkReq.error);
-    });
-}
-
-async function loginUserFromDB(email, password) {
-    const db = await openDB();
-    const hashedPassword = await hashPassword(password);
-
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_USERS, "readonly");
-        const store = tx.objectStore(STORE_USERS);
-        const req = store.get(email);
-
-        req.onsuccess = () => {
-            const user = req.result;
-            if (!user) {
-                reject(new Error("Account not found. Please register first."));
-            } else if (user.passwordHash !== hashedPassword) {
-                reject(new Error("Incorrect password. Please try again."));
-            } else {
-                resolve({ name: user.name, email: user.email, role: user.role });
-            }
-        };
-        req.onerror = () => reject(req.error);
-    });
+    const { data, error } = await supabaseClient
+        .from('seller_verifications')
+        .select('*')
+        .eq('seller_email', sellerEmail)
+        .maybeSingle();
+    if (error) return null;
+    return data;
 }
 
 const regRoleSelect = document.getElementById('reg-role');
@@ -126,13 +66,25 @@ if (registerForm) {
         const password = document.getElementById('reg-password').value;
 
         try {
-            const user = await registerUserInDB(name, email, role, password);
+            const { data: authData, error: authError } = await supabaseClient.auth.signUp({
+                email,
+                password
+            });
+            if (authError) throw authError;
+
+            const userId = authData.user.id;
+            const { error: profileError } = await supabaseClient
+                .from('profiles')
+                .insert({ id: userId, email, full_name: name, role });
+            if (profileError) throw profileError;
+
             if (role === 'Seller' || role === 'Farmer') {
                 const idType = document.getElementById('reg-id-type').value;
                 const idRef = document.getElementById('reg-id-ref').value.trim();
                 await saveSellerVerification(email, idType, idRef);
             }
-            localStorage.setItem('agri_user', JSON.stringify(user));
+
+            localStorage.setItem('agri_user', JSON.stringify({ name, email, role }));
             showAuthMsg("Registration successful! Redirecting...", "success");
             setTimeout(() => window.location.href = 'dashboard.html', 600);
         } catch (err) {
@@ -148,7 +100,20 @@ if (loginForm) {
         const password = document.getElementById('login-password').value;
 
         try {
-            const user = await loginUserFromDB(email, password);
+            const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({
+                email,
+                password
+            });
+            if (authError) throw authError;
+
+            const { data: profile, error: profileError } = await supabaseClient
+                .from('profiles')
+                .select('full_name, email, role')
+                .eq('email', email)
+                .single();
+            if (profileError) throw profileError;
+
+            const user = { name: profile.full_name, email: profile.email, role: profile.role };
             localStorage.setItem('agri_user', JSON.stringify(user));
             showAuthMsg("Login successful! Redirecting...", "success");
             setTimeout(() => window.location.href = 'dashboard.html', 500);
